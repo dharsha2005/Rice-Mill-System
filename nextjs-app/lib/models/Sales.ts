@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema, Model } from 'mongoose';
 
 export interface ISales extends Document {
+    cost_of_goods_sold?: number;
     invoice_number: string;
     customer_name: string;
     rice_variety: string;
@@ -17,6 +18,7 @@ export interface ISales extends Document {
 }
 
 const SalesSchema = new Schema<ISales>({
+    cost_of_goods_sold: { type: Number, min: 0 },
     invoice_number: { type: String, required: true, unique: true },
     customer_name: { type: String, required: true },
     rice_variety: { type: String, required: true },

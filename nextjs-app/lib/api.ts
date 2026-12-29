@@ -154,11 +154,18 @@ export async function getExpenseSummary(): Promise<{ total: number, byCategory: 
 }
 
 // Profit & Loss
-export async function getProfitSummary(): Promise<{ totalRevenue: number; totalCost: number; totalExpenses: number; netProfit: number; grossProfit?: number; profitMargin?: string }> {
-    return fetchAPI('/api/profit-loss/summary');
+type FinancialSummary = {
+    totalRevenue: number; totalExpenses: number; missingCosts: number;
+    totalCost: number | null; grossProfit: number | null;
+    netProfit: number | null; profitMargin: string | null;
+};
+export async function getProfitSummary(period = 'monthly'): Promise<FinancialSummary> {
+    return fetchAPI('/api/profit-loss/summary?period=' + encodeURIComponent(period));
 }
 
-export async function getProfitTrend(): Promise<{ month: string; profit: number; revenue?: number; cost?: number; expenses?: number }[]> {
+export async function getProfitTrend(): Promise<{
+    month: string; profit: number | null; revenue: number; cost: number | null; expenses: number
+}[]> {
     return fetchAPI('/api/profit-loss/trend');
 }
 

@@ -6,11 +6,11 @@ import { getProfitTrend } from '@/lib/api';
 
 interface ChartData {
     month: string;
-    profit: number;
+    profit: number | null;
     revenue: number;
-    cost: number;
+    cost: number | null;
     expenses: number;
-    totalCost: number;
+    totalCost: number | null;
 }
 
 export default function ProfitCharts() {
@@ -21,14 +21,9 @@ export default function ProfitCharts() {
         const fetchData = async () => {
             try {
                 const json = await getProfitTrend();
-                // API returns { month, revenue, cost, expenses, profit }
-                const transformedData = json.map((item: { month: string; profit: number; revenue?: number; cost?: number; expenses?: number }) => ({
-                    month: item.month,
-                    profit: item.profit,
-                    revenue: item.revenue ?? 0,
-                    cost: item.cost ?? 0,
-                    expenses: item.expenses ?? 0,
-                    totalCost: (item.cost ?? 0) + (item.expenses ?? 0)
+                const transformedData = json.map(item => ({
+                    ...item,
+                    totalCost: item.cost == null ? null : item.cost + item.expenses
                 }));
                 setData(transformedData);
             } catch (err) {
@@ -44,8 +39,8 @@ export default function ProfitCharts() {
     if (data.length === 0) return <div style={{ color: 'var(--text-secondary)' }}>No trend data available.</div>;
 
     const gradientOffset = () => {
-        const dataMax = Math.max(...data.map((i) => i.profit));
-        const dataMin = Math.min(...data.map((i) => i.profit));
+        const dataMax = Math.max(...data.map((i) => i.profit ?? 0));
+        const dataMin = Math.min(...data.map((i) => i.profit ?? 0));
 
         if (dataMax <= 0) {
             return 0;

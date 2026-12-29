@@ -1,87 +1,55 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getProfitSummary, getProfitTrend } from '@/lib/api';
-import ProfitSummary from '@/components/ProfitSummary';
 import ProfitCharts from '@/components/ProfitCharts';
+import { getProfitSummary, getProfitTrend } from '@/lib/api';
+
+type Summary = Awaited<ReturnType<typeof getProfitSummary>>;
+type Trend = Awaited<ReturnType<typeof getProfitTrend>>;
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+function amount(n: number | null) {
+  return n == null ? 'Cost data missing' : rupees.format(n);
+}
 
 export default function ProfitLossPage() {
-    const [period, setPeriod] = useState('monthly');
-    const [summaryData, setSummaryData] = useState<{ netProfit: number; revenue: number; procurementCost: number; expenses: number; margin: string } | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchSummary = async () => {
-            setLoading(true);
-            try {
-                const data = await getProfitSummary();
-                // API returns totalRevenue, totalCost, totalExpenses, netProfit
-                const revenue = data.totalRevenue ?? 0;
-                const procurementCost = (data as { totalCost?: number }).totalCost ?? 0;
-                const expenses = data.totalExpenses ?? 0;
-                const netProfit = data.netProfit ?? 0;
-                const transformedData = {
-                    netProfit,
-                    revenue,
-                    procurementCost,
-                    expenses,
-                    margin: revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : '0'
-                };
-                setSummaryData(transformedData);
-            } catch (err) {
-                console.error("Failed to fetch P&L summary", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchSummary();
-    }, [period]);
-
-    return (
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', marginBottom: '32px' }}>
-                <div>
-                    <h1>Profit & Loss</h1>
-                    <p style={{ color: 'var(--text-secondary)' }}>Financial Performance Engine</p>
-                </div>
-
-                {/* Period Toggle */}
-                <div className="glass-panel" style={{ padding: '4px', display: 'flex', borderRadius: '8px' }}>
-                    {['daily', 'monthly'].map(p => (
-                        <button
-                            key={p}
-                            onClick={() => setPeriod(p)}
-                            style={{
-                                background: period === p ? 'var(--bg-secondary)' : 'transparent',
-                                color: period === p ? 'var(--text-primary)' : 'var(--text-secondary)',
-                                border: 'none',
-                                padding: '8px 16px',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                textTransform: 'capitalize',
-                                fontWeight: '500'
-                            }}
-                        >
-                            {p}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            {loading ? (
-                <div style={{ color: 'var(--text-secondary)' }}>Calculating financials...</div>
-            ) : (
-                <>
-                    {summaryData && <ProfitSummary data={summaryData} />}
-                    <ProfitCharts />
-
-                    <div style={{ marginTop: '40px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                        <p>ℹ️ Calculations include realtime Sales Revenue, Procurement Costs, and Operational Expenses.</p>
-                    </div>
-                </>
-            )}
-
-        </div>
-    );
+  const [period, setPeriod] = useState('monthly');
+  const [data, setData] = useState<{ report: Summary, trend: Trend } | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    setError(false);
+    Promise.all([getProfitSummary(period), getProfitTrend()])
+      .then(([report, trend]) => { if (active) setData({ report, trend }); })
+      .catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [period]);
+  const report = data?.report;
+  return <section style={{ maxWidth: 1100, margin: 'auto' }}>
+    <h1>Profit &amp; Loss</h1>
+    <p>Current period in India Standard Time</p>
+    {['daily', 'monthly'].map(p => <button key={p} aria-pressed={p === period}
+      style={{ padding: '10px 20px', marginRight: 8, fontWeight: p === period ? 700 : 400 }}
+      onClick={() => setPeriod(p)}>{p === 'daily' ? 'Today' : 'This month'}</button>)}
+    {error && <p role="alert">Could not load the report. Please try again.</p>}
+    {!error && !report && <p>Loading financials…</p>}
+    {report && data && <>
+      {report.missingCosts > 0 && <p role="status">Missing cost for {report.missingCosts} invoice(s). Profit is unavailable until costs are recorded.</p>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(165px,1fr))', gap: 12, margin: '20px 0' }}>
+        {Object.entries({ Revenue: report.totalRevenue, 'Cost of goods sold': report.totalCost,
+          'Gross profit': report.grossProfit, Expenses: report.totalExpenses, 'Net profit': report.netProfit })
+          .map(([label, value]) => <div key={label} className="glass-panel" style={{padding:16}}>
+            <p>{label}</p><strong>{amount(value)}</strong></div>)}
+      </div>
+      <p>Net margin {report.profitMargin == null ? 'unavailable' : report.profitMargin + '%'}</p>
+      <h2>Six-month trend</h2>
+      <ProfitCharts />
+      <div style={{overflowX:'auto'}}><table style={{width:'100%',textAlign:'left',lineHeight:2}}>
+        <thead><tr>{['Month','Revenue','COGS','Expenses','Net profit'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{data.trend.map(row => <tr key={row.month}><td>{row.month}</td>
+          <td>{amount(row.revenue)}</td><td>{amount(row.cost)}</td>
+          <td>{amount(row.expenses)}</td><td>{amount(row.profit)}</td></tr>)}</tbody>
+      </table></div>
+    </>}
+  </section>;
 }
