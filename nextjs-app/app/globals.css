@@ -41,7 +41,11 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
@@ -230,4 +234,222 @@ tr:hover {
 /* Sidebar */
 .sidebar {
   flex-shrink: 0;
+}
+
+/* Golden Rice workspace */
+:root {
+  --bg-primary: #101e1d;
+  --bg-secondary: #162b29;
+  --bg-card: #192f2d;
+  --accent-gold: #eec27b;
+  --text-accent: #eec27b;
+  --accent-gold-dim: #eec27b19;
+  --text-secondary: #b6c8c3;
+  --border-subtle: #ffffff20;
+  --radius-md: 14px;
+}
+.sidebar {
+  overflow-y: auto;
+}
+.sidebar button:hover {
+  background: #ffffff0c !important;
+}
+.main-content {
+  min-width: 0;
+}
+:focus-visible {
+  outline: 3px solid #65b79b;
+  outline-offset: 3px;
+}
+.login-shell {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  background: #faf8f2;
+  color: #12362e;
+}
+.mill-scene {
+  background: linear-gradient(140deg, #102e29, #245646);
+  color: #fff8e6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(32px, 5vw, 90px) 0 0;
+  gap: 2rem;
+  overflow: hidden;
+}
+.mill-scene > div {
+  padding: 0 12%;
+}
+.mill-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    26px Georgia,
+    serif;
+}
+.mill-brand svg,
+.mill-scene .mill-label {
+  color: #edbe70;
+}
+.mill-scene h1 {
+  font:
+    normal clamp(48px, 6vw, 100px)/1.03 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  margin: 16px 0 24px;
+  color: inherit;
+}
+.mill-scene p:not(.mill-label) {
+  max-width: 370px;
+  color: #d8e7dd;
+  font-size: 17px;
+}
+.mill-scene > svg {
+  width: 100%;
+  color: #d3b279;
+  display: block;
+}
+.mill-label {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #88612c;
+}
+.mill-access {
+  display: grid;
+  place-items: center;
+  padding: 36px;
+}
+.mill-access form {
+  width: min(100%, 380px);
+}
+.mill-access h2 {
+  font:
+    48px Georgia,
+    serif;
+  letter-spacing: -2px;
+  margin: 12px 0;
+  color: inherit;
+}
+.mill-access h2 + p {
+  color: #566862;
+  margin-bottom: 34px;
+}
+.mill-access label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 20px 0 7px;
+}
+.mill-access input {
+  width: 100%;
+  height: 50px;
+  background: white;
+  color: #132e29;
+  border: 1px solid #bccbc6;
+  border-radius: 9px;
+  padding: 0 48px 0 14px;
+  font-size: 16px;
+}
+.mill-access input:focus {
+  border-color: #25634e;
+  box-shadow: 0 0 0 3px #25634e22;
+}
+.password-row {
+  position: relative;
+}
+.mill-access button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 0;
+}
+.password-row button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 48px;
+  height: 100%;
+  color: #355749;
+  background: none;
+}
+.mill-access [type="submit"] {
+  width: 100%;
+  gap: 12px;
+  background: #164737;
+  color: white;
+  font-size: 16px;
+  border-radius: 9px;
+  padding: 16px;
+  margin-top: 28px;
+}
+.mill-access [type="submit"]:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.mill-access [role="alert"] {
+  color: #972919;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .login-shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .mill-scene {
+    position: relative;
+    padding: 30px 0 38px;
+  }
+  .mill-scene > div {
+    padding: 0 24px;
+  }
+  .mill-scene > div + div {
+    display: none;
+  }
+  .mill-scene > svg {
+    position: absolute;
+    right: -20px;
+    bottom: -5px;
+    width: 43%;
+  }
+  .mill-access {
+    padding: 40px 24px;
+  }
+  .app-layout {
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .app-layout .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    padding: 12px !important;
+    position: relative !important;
+  }
+  .sidebar > div:first-child {
+    margin-bottom: 10px !important;
+  }
+  .sidebar > button {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+  }
+  .sidebar nav {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+  }
+  .sidebar nav button {
+    width: auto !important;
+    white-space: nowrap;
+    margin: 0 !important;
+    padding: 9px !important;
+  }
+  .main-content {
+    padding: 14px;
+    overflow: auto;
+  }
 }
