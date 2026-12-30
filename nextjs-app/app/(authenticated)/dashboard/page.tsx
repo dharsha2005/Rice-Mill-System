@@ -1,243 +1,222 @@
-'use client';
+"use client";
+import { useState, useEffect } from "react";
+import {
+  Database,
+  Wheat,
+  Package,
+  IndianRupee,
+  ArrowLeftRight,
+  RefreshCw,
+} from "lucide-react";
+import { getDashboardMetrics } from "@/lib/api";
+import AlertsWidget from "@/components/AlertsWidget";
 
-import { useEffect, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { DollarSign, Package, TrendingUp, AlertCircle, Wheat, Database } from 'lucide-react';
-import { getDashboardMetrics } from '@/lib/api';
-import AlertsWidget from '@/components/AlertsWidget';
+type Overview = Awaited<ReturnType<typeof getDashboardMetrics>>;
+const money = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
+});
+const monthLabel = (key: string) =>
+  new Date(key + "-01T00:00:00Z").toLocaleDateString("en-IN", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
 
-const DatabaseStatus = () => {
-    const [status, setStatus] = useState<{ status: string; latency: string } | null>(null);
-
-    useEffect(() => {
-        const checkStatus = async () => {
-            try {
-                const res = await fetch('/api/db-status');
-                const data = await res.json();
-                setStatus(data);
-            } catch (err) {
-                console.error('Failed to fetch DB status', err);
-                setStatus({ status: 'error', latency: 'N/A' });
-            }
-        };
-        checkStatus();
-        const interval = setInterval(checkStatus, 30000); // Check every 30s
-        return () => clearInterval(interval);
-    }, []);
-
-    if (!status) return null;
-
-    const isConnected = status.status === 'connected';
-
-    return (
-        <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '4px 12px',
-            borderRadius: '20px',
-            background: isConnected ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-            border: `1px solid ${isConnected ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`,
-            fontSize: '0.8rem',
-            color: isConnected ? '#10b981' : '#ef4444',
-            transition: 'all 0.3s ease'
-        }}>
-            <Database size={14} />
-            <span style={{ fontWeight: 600 }}>{status.status.toUpperCase()}</span>
-            <span style={{ opacity: 0.6, fontSize: '0.7rem' }}>({status.latency})</span>
-        </div>
-    );
-};
-
-interface KPICardProps {
-    title: string;
-    value: string;
-    subtext: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon: any;
-    color: string;
+function Connection() {
+  const [status, setStatus] = useState("Checking");
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const response = await fetch("/api/db-status", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const data = await response.json();
+        setStatus(
+          response.ok && data.status === "connected"
+            ? "Connected"
+            : "Unavailable",
+        );
+      } catch {
+        if (!controller.signal.aborted) setStatus("Unavailable");
+      }
+    }
+    check();
+    const timer = setInterval(check, 30000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, []);
+  return (
+    <span className="db">
+      <Database size={15} /> {status}
+    </span>
+  );
 }
 
-const KPICard = ({ title, value, subtext, icon: Icon, color }: KPICardProps) => (
-    <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-            <div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '4px' }}>{title}</p>
-                <h3 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)' }}>{value}</h3>
-            </div>
-            <div style={{
-                padding: '12px',
-                borderRadius: '50%',
-                background: `rgba(${color}, 0.15)`,
-                color: `rgb(${color})`
-            }}>
-                <Icon size={24} />
-            </div>
+function Trading({ rows }: { rows: Overview["chartData"] }) {
+  const [table, setTable] = useState(false);
+  const max = Math.max(1, ...rows.flatMap((row) => [row.sales, row.purchases]));
+  return (
+    <section className="glass-panel trend">
+      <div className="panel-top">
+        <h2>Sales &amp; purchases</h2>
+        <button onClick={() => setTable(!table)}>
+          {table ? "Show chart" : "View table"}
+        </button>
+      </div>
+      {table ? (
+        <div className="ledger">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Sales</th>
+                <th>Purchases</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.month}>
+                  <td>{monthLabel(r.month)}</td>
+                  <td>{money.format(r.sales)}</td>
+                  <td>{money.format(r.purchases)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-            <TrendingUp size={14} style={{ color: 'var(--accent-green)', marginRight: '4px' }} />
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{subtext}</span>
-        </div>
-        <div style={{
-            position: 'absolute',
-            top: '-50%',
-            right: '-20%',
-            width: '150px',
-            height: '150px',
-            background: `rgba(${color}, 0.1)`,
-            borderRadius: '50%',
-            filter: 'blur(40px)'
-        }} />
-    </div>
-);
-
-interface DashboardMetrics {
-    totalPaddyStock: number;
-    finishedRiceStock: number;
-    todayCost: number;
-    netProfit: number;
-    avgEfficiency: number;
-}
-
-interface ChartDataPoint {
-    name: string;
-    Sales: number;
-    Purchase: number;
+      ) : (
+        <>
+          <p className="legend">
+            <i /> Sales <i /> Purchases
+          </p>
+          <div className="harvest-chart">
+            {rows.map((r) => (
+              <div className="month" key={r.month}>
+                <div className="bars">
+                  {(["sales", "purchases"] as const).map((k) => (
+                    <span
+                      key={k}
+                      style={{ height: (r[k] / max) * 100 + "%" }}
+                      title={k + " " + money.format(r[k])}
+                    />
+                  ))}
+                </div>
+                <small>{monthLabel(r.month)}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
 export default function DashboardPage() {
-    const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-    const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [debug, setDebug] = useState<any>(null);
-
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    const loadData = async () => {
-        try {
-            const data = await getDashboardMetrics();
-            setMetrics(data.metrics);
-            setDebug(data.debug);
-            // Transform API chart format { month, purchases, sales } to chart format { name, Sales, Purchase }
-            const transformed = (data.chartData || []).map((d: { month: string; purchases: number; sales: number }) => ({
-                name: d.month,
-                Sales: d.sales ?? 0,
-                Purchase: d.purchases ?? 0
-            }));
-            setChartData(transformed);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
+  const [data, setData] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [revision, refresh] = useState(0);
+  useEffect(() => {
+    let active = true;
+    getDashboardMetrics()
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
     };
-
-    if (loading) return <div style={{ color: '#fff', padding: '2rem' }}>Loading Dashboard...</div>;
-
-    return (
-        <div className="dashboard-container">
-            <header style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                <div>
-                    <h1>Executive Dashboard</h1>
-                    <p style={{ color: 'var(--text-secondary)' }}>Rice Mill Overview & Performance</p>
-                </div>
-                <div style={{ marginBottom: '8px' }}>
-                    <DatabaseStatus />
-                </div>
-            </header>
-
-            <AlertsWidget />
-
-            {debug && (
-                <div style={{ fontSize: '0.7rem', color: '#666', marginBottom: '10px' }}>
-                    DB: {debug.db} | P: {debug.counts.procurements} | M: {debug.counts.millings} | S: {debug.counts.sales}
-                </div>
-            )}
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '32px' }}>
-                <KPICard
-                    title="Total Paddy Stock"
-                    value={`${metrics?.totalPaddyStock || 0} T`}
-                    subtext="Raw material available"
-                    icon={Package}
-                    color="251, 191, 36"
-                />
-                <KPICard
-                    title="Finished Rice"
-                    value={`${(metrics?.finishedRiceStock || 0).toFixed(1)} T`}
-                    subtext="Ready for sale"
-                    icon={Wheat}
-                    color="16, 185, 129"
-                />
-                <KPICard
-                    title="Daily Cost"
-                    value={`₹${(metrics?.todayCost || 0).toLocaleString()}`}
-                    subtext="Procurement cost today"
-                    icon={DollarSign}
-                    color="239, 68, 68"
-                />
-                <KPICard
-                    title="Net Profit"
-                    value={`₹${(metrics?.netProfit || 0).toLocaleString()}`}
-                    subtext="Sales - Expenses"
-                    icon={TrendingUp}
-                    color="59, 130, 246"
-                />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '24px' }}>
-                <div className="glass-panel" style={{ padding: '24px', minHeight: '400px' }}>
-                    <h3 style={{ marginBottom: '24px' }}>Cash Flow Analysis</h3>
-                    <ResponsiveContainer width="100%" height={320}>
-                        <AreaChart data={chartData}>
-                            <defs>
-                                <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="colorPurchase" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                            <XAxis dataKey="name" stroke="#94a3b8" />
-                            <YAxis stroke="#94a3b8" />
-                            <Tooltip
-                                contentStyle={{ backgroundColor: '#181b21', borderColor: '#333', color: '#fff' }}
-                                itemStyle={{ color: '#fff' }}
-                            />
-                            <Legend />
-                            <Area type="monotone" dataKey="Sales" stroke="#10b981" fillOpacity={1} fill="url(#colorSales)" />
-                            <Area type="monotone" dataKey="Purchase" stroke="#ef4444" fillOpacity={1} fill="url(#colorPurchase)" />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-
-                <div className="glass-panel" style={{ padding: '24px' }}>
-                    <h3 style={{ marginBottom: '24px' }}>Efficiency</h3>
-                    <div style={{ height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '3rem', fontWeight: 700, color: 'var(--accent-gold)' }}>
-                                {metrics?.avgEfficiency ? metrics.avgEfficiency.toFixed(1) : '0'}%
-                            </div>
-                            <div style={{ color: 'var(--text-secondary)' }}>Avg. Milling Efficiency</div>
-                        </div>
-                    </div>
-                    <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '20px', paddingTop: '20px' }}>
-                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '12px' }}>
-                            <AlertCircle size={18} color="orange" />
-                            <span style={{ fontSize: '0.9rem' }}>Moisture levels high in Lot A</span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                            <AlertCircle size={18} color="#10b981" />
-                            <span style={{ fontSize: '0.9rem' }}>Storage capacity optimal</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  }, [revision]);
+  const m = data?.metrics;
+  const cards = m
+    ? [
+        {
+          name: "Paddy stock",
+          value: m.totalPaddyStock.toLocaleString("en-IN") + " t",
+          icon: Wheat,
+        },
+        {
+          name: "Finished rice",
+          value: m.finishedRiceStock.toLocaleString("en-IN") + " t",
+          icon: Package,
+        },
+        {
+          name: "Purchases today",
+          value: money.format(m.todayCost),
+          icon: IndianRupee,
+        },
+        {
+          name: "Sales less purchases",
+          value: money.format(m.netProfit),
+          icon: ArrowLeftRight,
+        },
+      ]
+    : [];
+  return (
+    <div className="dashboard-container">
+      <header className="dashboard-top">
+        <div>
+          <p className="mill-label">Golden Rice</p>
+          <h1>Mill overview</h1>
         </div>
-    );
+        <div className="health">
+          <Connection />
+          <button
+            disabled={busy}
+            aria-label="Refresh dashboard"
+            onClick={() => {
+              setFailed(false);
+              setBusy(true);
+              refresh((v) => v + 1);
+            }}
+          >
+            <RefreshCw size={17} />
+          </button>
+        </div>
+      </header>
+      {busy && <p role="status">Updating mill data…</p>}
+      {failed && (
+        <p role="alert">
+          Couldn’t refresh the dashboard.{" "}
+          {data ? "Showing the previous figures. " : ""}Use the refresh button
+          to retry.
+        </p>
+      )}
+      {m && data && (
+        <>
+          <section className="grain-stats">
+            {cards.map(({ name, value, icon: Icon }) => (
+              <article key={name} className="glass-panel">
+                <span>
+                  <Icon size={18} />
+                  {name}
+                </span>
+                <strong>{value}</strong>
+              </article>
+            ))}
+          </section>
+          <div className="overview-panels">
+            <Trading rows={data.chartData} />
+            <section className="glass-panel yield">
+              <h2>Milling efficiency</h2>
+              <p>Average yield across batches</p>
+              <strong>{m.avgEfficiency.toFixed(1)}%</strong>
+            </section>
+          </div>
+          <AlertsWidget key={revision} />
+        </>
+      )}
+    </div>
+  );
 }

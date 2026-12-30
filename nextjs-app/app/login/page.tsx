@@ -40,63 +40,23 @@ export default function LoginPage() {
 
   return (
     <main className="login-shell">
-      <section className="mill-scene">
+      <section className="mill-scene" aria-label="Golden Rice">
         <div className="mill-brand">
-          <Wheat size={32} /> Golden Rice
+          <Wheat size={28} /> Golden Rice
         </div>
-        <div>
-          <p className="mill-label">Mill operations</p>
-          <h1>
-            From paddy
-            <br />
-            to dispatch.
-          </h1>
-          <p>
-            Track purchases, milling batches, stock and sales in one workspace.
-          </p>
+        <div className="mill-caption">
+          <h1>Mill operations</h1>
+          <p>Procurement, milling and sales</p>
         </div>
-        <svg
-          viewBox="0 0 700 320"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.3"
-        >
-          <circle cx="490" cy="117" r="81" fill="#edbe70" stroke="none" />
-          <path
-            d="M0 130Q100 70 230 130T480 135T710 110V320H0Z"
-            fill="#224c42"
-          />
-          <path d="M0 158Q135 110 380 171T710 128V320H0Z" fill="#143c34" />
-          <g fill="#163c32">
-            <path d="M105 170V93L164 52L222 93V170M105 93H222M164 52H290L348 93V175H222V93H348M132 168V112H193V168M162 112V168" />
-            {[244, 282, 320].map((x) => (
-              <rect key={x} x={x} y="113" width="14" height="26" />
-            ))}
-            {[363, 417].map((x) => (
-              <path
-                key={x}
-                d={`M${x} 178v-98l24-20 24 20v100m-48-100h48m-48 12h48m-48 55h48`}
-              />
-            ))}
-          </g>
-          <path d="M0 178Q170 150 410 177T705 154V330H0Z" fill="#10352f" />
-          {Array.from({ length: 25 }, (_, i) => (
-            <path
-              key={i}
-              d={`M${i * 31} 184 Q${i * 55 - 260} 214 ${i * 96 - 845} 340`}
-              opacity=".6"
-            />
-          ))}
-        </svg>
       </section>
       <section className="mill-access">
         <form onSubmit={handleSubmit}>
-          <p className="mill-label">Staff access</p>
-          <h2>Sign in</h2>
-          <p>Use your Golden Rice account to continue.</p>
+          <p className="mill-label">Staff portal</p>
+          <h2>Welcome back</h2>
+          <p>Sign in to your Golden Rice workspace.</p>
           <label htmlFor="username">User ID</label>
           <input
+            placeholder="Enter your user ID"
             id="username"
             autoComplete="username"
             value={username}
@@ -106,6 +66,7 @@ export default function LoginPage() {
           <label htmlFor="password">Password</label>
           <div className="password-row">
             <input
+              placeholder="Enter your password"
               id="password"
               type={visible ? "text" : "password"}
               autoComplete="current-password"
